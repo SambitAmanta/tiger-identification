@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Tiger Identification</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" charset="utf-8">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+  <header>
+    <h1>Tiger Identification</h1>
+    <p class="subhead" aria-live="polite">Sorts into left/right, saves torso crops, search torso matching, locally.</p>
+  </header>
+  <!-- Tabs -->
+  <nav class="tabs" role="tablist" aria-label="Modes">
+    <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-classify"
+      id="tab-classify">Classify</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-search" id="tab-search">Identify
+      1</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-identity2" id="tab-identity2">Identity
+      2</button>
+    <button class="tab new-tab" role="tab" aria-selected="false" aria-controls="panel-detect" id="tab-detect">Facing
+      Detect</button>
+    <button class="tab new-tab" role="tab" aria-selected="false" aria-controls="panel-extract" id="tab-extract">Torso
+      Extract</button>
+  </nav>
+
+
+  <section id="panel-classify" role="tabpanel" aria-labelledby="tab-classify">
+    <div class="controls" role="group" aria-label="Actions">
+      <button id="pick-folder">Select Image Folder</button>
+      <button id="save-results" class="btn-ghost">Save Sorted Images</button>
+      <button id="clear-queue" class="btn-danger">Clear Queue</button>
+    </div>
+    <div id="alert-bar" role="alert" aria-live="assertive"></div>
+    <div class="status-line" id="status-line" aria-live="polite"></div>
+    <div id="summary-bar" aria-live="polite">
+      <span id="total-count">Total: 0</span>
+      <span id="left-count">Left: 0</span>
+      <span id="right-count">Right: 0</span>
+    </div>
+    <div id="progress-number" aria-live="polite"></div>
+    <div id="progress-wrapper" aria-label="Progress">
+      <div id="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+    </div>
+    <div class="main-grid">
+      <section class="classify-section" aria-labelledby="left-heading">
+        <h2 id="left-heading">Left</h2>
+        <div id="left-section" class="grid-inner"></div>
+      </section>
+      <section class="classify-section" aria-labelledby="right-heading">
+        <h2 id="right-heading">Right</h2>
+        <div id="right-section" class="grid-inner"></div>
+      </section>
+    </div>
+    <!-- Modal -->
+    <div id="img-modal" aria-modal="true" role="dialog">
+      <div id="img-modal-content">
+        <img src="" id="modal-img" alt="Preview">
+        <span id="modal-caption" style="font-size:13px;font-family:'Consolas',monospace;" aria-live="polite"></span>
+        <button id="modal-close" aria-label="Close preview">Close</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Updated Search panel -->
+  <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+    <div class="search-wrap">
+      <h2 class="search-title">Tiger Image Search & Identification</h2>
+      <p class="subhead" aria-live="polite">Upload an image to classify and identify matching tigers.</p>
+
+      <div class="search-container">
+        <!-- Image Upload and Preview Section -->
+        <div class="search-section">
+          <h3>Upload & Classify</h3>
+          <div class="upload-area" id="upload-area">
+            <input type="file" id="search-file" accept="image/*" aria-label="Select image" style="display: none;">
+            <div id="upload-placeholder" class="upload-placeholder">
+              <div class="upload-icon">📸</div>
+              <p>Click to upload an image</p>
+              <p class="upload-hint">Supports JPG, PNG formats</p>
+            </div>
+            <div id="image-preview-container" class="image-preview-container" style="display: none;">
+              <img id="search-preview" class="preview-image" alt="Uploaded image preview">
+              <button id="remove-image" class="remove-image-btn" type="button">✕</button>
+            </div>
+          </div>
+
+          <div class="action-section">
+            <button id="process-btn" type="button" disabled>Process</button>
+            <div id="classification-result" class="result-display"></div>
+
+            <!-- Modify Prediction Button -->
+            <div id="modify-prediction-section" class="modify-prediction-section" style="display: none;">
+              <button id="modify-prediction-btn" type="button" class="btn-modify">✏️ Change Prediction</button>
+            </div>
+
+            <!-- Prediction Editor -->
+            <div id="prediction-editor" class="prediction-editor" style="display: none;">
+              <h4>Change Prediction</h4>
+              <div class="prediction-options">
+                <label class="prediction-option">
+                  <input type="radio" name="prediction" value="left" id="pred-left">
+                  <span class="option-text">Left</span>
+                </label>
+                <label class="prediction-option">
+                  <input type="radio" name="prediction" value="right" id="pred-right">
+                  <span class="option-text">Right</span>
+                </label>
+              </div>
+              <div class="prediction-actions">
+                <button id="confirm-prediction" type="button" class="btn-confirm">Apply Changes</button>
+                <button id="cancel-prediction" type="button" class="btn-cancel">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Select Sorted Folder -->
+            <div id="folder-selection-section" class="folder-selection-section" style="display: none;">
+              <button id="select-folder-btn" type="button" class="btn-folder">📁 Select Sorted Folder</button>
+              <div id="folder-path-display" class="folder-path-display">No folder selected</div>
+            </div>
+          </div>
+          <!-- Search Image Modal -->
+          <div id="search-img-modal" class="search-modal" aria-modal="true" role="dialog">
+            <div class="search-modal-content">
+              <img src="" id="search-modal-img" alt="Uploaded Image Preview">
+              <span id="search-modal-caption" style="font-size:13px;font-family:'Consolas',monospace;"
+                aria-live="polite"></span>
+              <button id="search-modal-close" aria-label="Close preview">Close</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Identification Results Section -->
+        <div class="search-section">
+          <h3>Tiger Identification</h3>
+
+          <!-- Slider Control -->
+          <div class="slider-section">
+            <label for="confidence-slider" class="slider-label">
+              Confidence Score: <span id="slider-value">8</span>
+            </label>
+            <input type="range" id="confidence-slider" class="confidence-slider" min="1" max="50" value="8" step="1">
+          </div>
+
+          <div class="identify-section">
+            <button id="identify-btn" type="button" disabled>Analyse 🔎</button>
+            <div id="identification-results" class="identification-results">
+              <div class="no-results">Upload and process an image to identify tigers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-status" class="status-line" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- SECTION for Identity 2 -->
+  <section id="panel-identity2" role="tabpanel" aria-labelledby="tab-identity2" hidden>
+    <div class="identity2-wrap">
+      <h2 class="identity2-title">Direct Tiger Match</h2>
+      <p class="subhead">Upload one reference and multiple gallery images to analyze direct match.</p>
+
+      <div id="identity2-body">
+        <div class="identity2-upload-section">
+          <!-- This will be dynamically populated by JavaScript -->
+        </div>
+
+        <div id="id2-results" class="identity2-results">
+          <!-- Results will be populated here -->
+        </div>
+      </div>
+
+
+    </div>
+  </section>
+
+  <!-- Section for facing detection -->
+  <section id="panel-detect" role="tabpanel" aria-labelledby="tab-detect" hidden>
+    <div class="search-wrap">
+      <h2 class="search-title">Tiger Image Facing Direction</h2>
+      <p class="subhead" aria-live="polite">Upload an image to detect in which direction the tiger is facing</p>
+
+      <div class="search-container">
+        <!-- Image Upload and Preview Section -->
+        <div class="search-section">
+          <h3>Upload & Detect</h3>
+          <div class="upload-area" id="upload-area">
+            <input type="file" id="search-file" accept="image/*" aria-label="Select image" style="display: none;">
+            <div id="upload-placeholder" class="upload-placeholder">
+              <div class="upload-icon">📸</div>
+              <p>Click to upload an image</p>
+              <p class="upload-hint">Supports JPG, PNG formats</p>
+            </div>
+            <div id="image-preview-container" class="image-preview-container" style="display: none;">
+              <img id="search-preview" class="preview-image" alt="Uploaded image preview">
+              <button id="remove-image" class="remove-image-btn" type="button">✕</button>
+            </div>
+          </div>
+
+          <div class="action-section">
+            <button id="process-btn" type="button" disabled>Process</button>
+            <div id="classification-result" class="result-display"></div>
+
+            <!-- Modify Prediction Button -->
+            <div id="modify-prediction-section" class="modify-prediction-section" style="display: none;">
+              <button id="modify-prediction-btn" type="button" class="btn-modify">✏️ Change Prediction</button>
+            </div>
+
+            <!-- Prediction Editor -->
+            <div id="prediction-editor" class="prediction-editor" style="display: none;">
+              <h4>Change Prediction</h4>
+              <div class="prediction-options">
+                <label class="prediction-option">
+                  <input type="radio" name="prediction" value="left" id="pred-left">
+                  <span class="option-text">Left</span>
+                </label>
+                <label class="prediction-option">
+                  <input type="radio" name="prediction" value="right" id="pred-right">
+                  <span class="option-text">Right</span>
+                </label>
+              </div>
+              <div class="prediction-actions">
+                <button id="confirm-prediction" type="button" class="btn-confirm">Apply Changes</button>
+                <button id="cancel-prediction" type="button" class="btn-cancel">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Select Sorted Folder -->
+            <div id="folder-selection-section" class="folder-selection-section" style="display: none;">
+              <button id="select-folder-btn" type="button" class="btn-folder">📁 Select Sorted Folder</button>
+              <div id="folder-path-display" class="folder-path-display">No folder selected</div>
+            </div>
+          </div>
+          <!-- Search Image Modal -->
+          <div id="search-img-modal" class="search-modal" aria-modal="true" role="dialog">
+            <div class="search-modal-content">
+              <img src="" id="search-modal-img" alt="Uploaded Image Preview">
+              <span id="search-modal-caption" style="font-size:13px;font-family:'Consolas',monospace;"
+                aria-live="polite"></span>
+              <button id="search-modal-close" aria-label="Close preview">Close</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Identification Results Section -->
+        <div class="search-section">
+          <h3>Direction In Which Tiger is Facing :</h3>
+
+          <div class="detected-section">
+            <h1>Left</h1>
+          </div>
+        </div>
+
+        <div id="search-status" class="status-line" aria-live="polite"></div>
+      </div>
+  </section>
+
+  <!-- section for torso extraction -->
+  <section id="panel-extract" role="tabpanel" aria-labelledby="tab-extract" hidden>
+    <div class="search-wrap">
+      <h2 class="search-title">Tiger Image Torso Extraction</h2>
+      <p class="subhead" aria-live="polite">Upload an image to extract the tiger's torso image</p>
+
+      <div class="search-container">
+        <!-- Image Upload and Preview Section -->
+        <div class="search-section">
+          <h3>Upload & Classify</h3>
+          <div class="upload-area" id="upload-area">
+            <input type="file" id="search-file" accept="image/*" aria-label="Select image" style="display: none;">
+            <div id="upload-placeholder" class="upload-placeholder">
+              <div class="upload-icon">📸</div>
+              <p>Click to upload an image</p>
+              <p class="upload-hint">Supports JPG, PNG formats</p>
+            </div>
+            <div id="image-preview-container" class="image-preview-container" style="display: none;">
+              <img id="search-preview" class="preview-image" alt="Uploaded image preview">
+              <button id="remove-image" class="remove-image-btn" type="button">✕</button>
+            </div>
+          </div>
+
+          <div class="action-section">
+            <button id="process-btn" type="button" disabled>Process</button>
+            <div id="classification-result" class="result-display"></div>
+
+            <!-- Modify Prediction Button -->
+            <div id="modify-prediction-section" class="modify-prediction-section" style="display: none;">
+              <button id="modify-prediction-btn" type="button" class="btn-modify">✏️ Change Prediction</button>
+            </div>
+
+            <!-- Prediction Editor -->
+            <div id="prediction-editor" class="prediction-editor" style="display: none;">
+              <h4>Change Prediction</h4>
+              <div class="prediction-options">
+                <label class="prediction-option">
+                  <input type="radio" name="prediction" value="left" id="pred-left">
+                  <span class="option-text">Left</span>
+                </label>
+                <label class="prediction-option">
+                  <input type="radio" name="prediction" value="right" id="pred-right">
+                  <span class="option-text">Right</span>
+                </label>
+              </div>
+              <div class="prediction-actions">
+                <button id="confirm-prediction" type="button" class="btn-confirm">Apply Changes</button>
+                <button id="cancel-prediction" type="button" class="btn-cancel">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Select Sorted Folder -->
+            <div id="folder-selection-section" class="folder-selection-section" style="display: none;">
+              <button id="select-folder-btn" type="button" class="btn-folder">📁 Select Sorted Folder</button>
+              <div id="folder-path-display" class="folder-path-display">No folder selected</div>
+            </div>
+          </div>
+          <!-- Search Image Modal -->
+          <div id="search-img-modal" class="search-modal" aria-modal="true" role="dialog">
+            <div class="search-modal-content">
+              <img src="" id="search-modal-img" alt="Uploaded Image Preview">
+              <span id="search-modal-caption" style="font-size:13px;font-family:'Consolas',monospace;"
+                aria-live="polite"></span>
+              <button id="search-modal-close" aria-label="Close preview">Close</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Identification Results Section -->
+        <div class="search-section">
+          <h3>Tiger Identification</h3>
+
+          <!-- Slider Control -->
+          <div class="slider-section">
+            <label for="confidence-slider" class="slider-label">
+              Confidence Score: <span id="slider-value">8</span>
+            </label>
+            <input type="range" id="confidence-slider" class="confidence-slider" min="1" max="50" value="8" step="1">
+          </div>
+
+          <div class="identify-section">
+            <button id="identify-btn" type="button" disabled>Analyse 🔎</button>
+            <div id="identification-results" class="identification-results">
+              <div class="no-results">Upload and process an image to identify tigers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-status" class="status-line" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,10 @@
+Flask
+Flask-CORS
+Pillow
+torch
+timm
+torchvision
+numpy
+opencv-python
+ultralytics
+gunicorn
